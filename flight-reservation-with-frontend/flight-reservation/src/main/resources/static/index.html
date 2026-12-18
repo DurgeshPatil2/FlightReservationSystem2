@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyhop: search and book flights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f2742; --navy-2:#1b3a5f; --yellow:#ffc72c; --yellow-soft:#fff1c2;
+  --paper:#eef1f5; --card:#ffffff; --line:#d3dae3; --ink:#12202f; --muted:#52627a;
+  --ok:#1c7a4b; --ok-bg:#e3f4ea; --bad:#b3261e; --bad-bg:#fdeceb;
+  --radius:14px;
+  font-family:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--ink); background:var(--paper);
+  font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body{margin:0;overflow-x:hidden;min-height:100vh;line-height:1.5;font-size:16px}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 5px var(--navy)}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.topbar{background:var(--navy);color:#fff}
+.topbar-in{max-width:1000px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--yellow);display:grid;place-items:center}
+.brand-mark svg{width:18px;height:18px}
+.tabs{display:flex;gap:4px;margin-right:auto}
+.tab{background:none;border:0;color:#b9c7d9;padding:8px 14px;border-radius:999px;font-weight:600}
+.tab:hover{color:#fff}
+.tab[aria-selected="true"]{background:#fff;color:var(--navy)}
+.who{display:flex;align-items:center;gap:10px;font-size:15px}
+.who b{font-weight:700}
+.link-btn{background:none;border:0;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;color:inherit;font-weight:600}
+.btn{border:0;border-radius:10px;padding:11px 20px;font-weight:700;background:var(--navy);color:#fff;transition:background .15s}
+.btn:hover{background:var(--navy-2)}
+.btn.yellow{background:var(--yellow);color:var(--navy)}
+.btn.yellow:hover{background:#ffd453}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--navy)}
+.btn.danger{background:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+main{max-width:1000px;margin:0 auto;padding:0 20px 80px}
+
+/* search band */
+.band{background:var(--navy);color:#fff;margin:0 calc(50% - 50vw);padding:22px calc(50vw - 50%) 70px}
+.band-in{max-width:1000px;margin:0 auto;padding:0}
+.band h1{font-size:clamp(28px,5vw,42px);line-height:1.1;letter-spacing:-.03em;font-weight:800;max-width:16ch}
+.search{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:18px;margin-top:-48px;position:relative;
+  box-shadow:0 10px 30px rgba(15,39,66,.18);display:grid;grid-template-columns:1fr auto 1fr 190px auto;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:600;color:var(--muted)}
+.field input{border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;width:100%;min-width:0}
+.field input:focus{border-color:var(--navy);outline-offset:0}
+.swap{align-self:end;width:42px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center}
+.swap:hover{border-color:var(--navy)}
+.routes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;font-size:15px;color:var(--muted)}
+.chip{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:5px 14px;font-weight:600;color:var(--navy)}
+.chip:hover{border-color:var(--navy)}
+
+/* results */
+.results-head{display:flex;justify-content:space-between;align-items:baseline;margin:34px 0 14px;gap:12px;flex-wrap:wrap}
+.results-head h2{font-size:22px;letter-spacing:-.02em}
+.results-head p{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:14px}
+.ticket{display:grid;grid-template-columns:1fr 210px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);position:relative}
+.ticket-main{padding:20px 24px;display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:center}
+.when{display:flex;flex-direction:column;min-width:140px}
+.when .time{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.when .date{color:var(--muted);font-size:15px}
+.leg{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px;min-width:0}
+.leg .line{flex:1;min-width:30px;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 11px);position:relative}
+.leg .line svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:20px;height:20px;background:var(--card);padding:0 2px;color:var(--navy)}
+.fno{grid-column:2;color:var(--muted);font-size:15px}
+.fno b{color:var(--ink);background:var(--yellow-soft);padding:1px 9px;border-radius:6px;margin-right:8px}
+.stub{border-left:2px dashed var(--line);padding:20px;display:flex;flex-direction:column;justify-content:center;gap:10px;align-items:flex-start}
+.stub .price{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.stub .per{font-size:14px;color:var(--muted);margin-top:-6px}
+.stub .btn{width:100%}
+.ticket::before,.ticket::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:var(--paper);right:200px;border:1px solid var(--line);clip-path:inset(0)}
+.ticket::before{top:-11px;border-top-color:transparent;border-left-color:transparent;border-right-color:transparent;transform:rotate(0)}
+.ticket::after{bottom:-11px;border-color:transparent}
+.ticket::before{border-color:transparent}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:var(--radius);padding:36px 24px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:20px;margin-bottom:6px;letter-spacing:-.01em}
+.empty .btn{margin-top:16px}
+.skeleton{height:118px;border-radius:var(--radius);background:linear-gradient(90deg,#e3e8ee 25%,#eef1f5 50%,#e3e8ee 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* trips */
+.page-title{font-size:28px;letter-spacing:-.03em;font-weight:800;margin:34px 0 6px}
+.note{background:var(--yellow-soft);border-radius:10px;padding:10px 14px;margin:14px 0 20px;font-size:15px}
+.trip{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;display:grid;grid-template-columns:1fr auto;gap:10px 20px;align-items:center}
+.trip.cancelled{background:#f6f7f9}
+.trip.cancelled .trip-route,.trip.cancelled .meta{color:var(--muted)}
+.trip-route{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.meta{color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:2px}
+.meta b{color:var(--ink)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:700;margin-left:10px;vertical-align:3px;letter-spacing:0}
+.badge.booked{background:var(--ok-bg);color:var(--ok)}
+.badge.cancelled{background:#e4e8ee;color:var(--muted)}
+.badge.departed{background:#e4e8ee;color:var(--muted)}
+.trip-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.confirm-line{font-weight:600}
+
+/* dialogs */
+dialog{border:0;padding:0;border-radius:18px;background:var(--card);color:var(--ink);max-width:96vw;max-height:94vh;overflow:auto;box-shadow:0 24px 70px rgba(15,39,66,.4)}
+dialog::backdrop{background:rgba(15,39,66,.62)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--line);gap:16px}
+.dlg-head h2{font-size:21px;letter-spacing:-.02em}
+.dlg-head p{color:var(--muted);font-size:15px}
+.x{width:38px;height:38px;border-radius:50%;border:0;background:var(--paper);font-size:20px;line-height:1;flex:none}
+.x:hover{background:var(--line)}
+.seat-dlg{width:860px}
+.seat-body{display:grid;grid-template-columns:1fr 280px}
+.cabin-wrap{padding:24px;background:var(--paper);display:flex;justify-content:center}
+.cabin{background:#fff;border:2px solid var(--line);border-radius:90px 90px 18px 18px;padding:46px 28px 24px;width:fit-content;position:relative}
+.cabin::before{content:"";position:absolute;top:16px;left:50%;width:70px;height:12px;border-radius:0 0 40px 40px;background:var(--paper);transform:translateX(-50%);border:2px solid var(--line);border-top:0}
+.cols,.row{display:grid;grid-template-columns:repeat(3,38px) 34px repeat(3,38px);gap:6px;align-items:center;justify-items:center}
+.cols{margin-bottom:8px;font-weight:700;color:var(--muted);font-size:14px}
+.row{margin-bottom:6px}
+.rowno{font-size:13px;color:var(--muted);font-weight:600}
+.seat{width:38px;height:38px;border-radius:9px 9px 5px 5px;border:1.5px solid var(--navy);background:#fff;font-size:12px;font-weight:700;color:var(--navy);padding:0}
+.seat:hover:not([disabled]){background:var(--yellow-soft)}
+.seat[aria-pressed="true"]{background:var(--navy);color:var(--yellow);border-color:var(--navy)}
+.seat[disabled]{border-color:var(--line);color:#9aa7b8;cursor:not-allowed;background:repeating-linear-gradient(135deg,#f0f2f5 0 5px,#e3e7ec 5px 10px)}
+.seat.gap{visibility:hidden}
+.side{padding:24px;display:flex;flex-direction:column;gap:18px;border-left:1px solid var(--line)}
+.sum-route{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.sum-meta{color:var(--muted);font-size:15px}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:10px}
+.legend i{width:20px;height:20px;border-radius:6px 6px 3px 3px;border:1.5px solid var(--navy);display:block;background:#fff}
+.legend i.sel{background:var(--navy)}
+.legend i.tk{border-color:var(--line);background:repeating-linear-gradient(135deg,#f0f2f5 0 4px,#e3e7ec 4px 8px)}
+.pick{border-top:1px solid var(--line);padding-top:16px;margin-top:auto}
+.pick .seatno{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.pick .tot{display:flex;justify-content:space-between;margin:10px 0 14px;font-weight:700}
+.pick .btn{width:100%}
+.form-dlg{width:460px}
+.form-body{padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border-radius:10px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:7px;padding:8px;font-weight:600;color:var(--muted)}
+.seg button[aria-selected="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 14px;font-weight:600;font-size:15px}
+.hint{font-size:14px;color:var(--muted)}
+
+/* boarding pass */
+.pass{margin:24px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:grid;grid-template-columns:1fr 150px}
+.pass-main{padding:22px}
+.pass-top{display:flex;align-items:center;gap:10px;color:var(--ok);font-weight:700;margin-bottom:12px}
+.pass-route{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.pass-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 20px;margin-top:20px}
+.pass-grid dt{font-size:14px;color:var(--muted)}
+.pass-grid dd{margin:0;font-weight:700;font-size:18px}
+.pass-stub{background:var(--navy);color:#fff;border-left:2px dashed #fff;padding:22px 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px}
+.pass-stub .big{font-size:44px;font-weight:800;color:var(--yellow);line-height:1}
+.pass-stub small{color:#b9c7d9;font-size:14px}
+.pass-actions{display:flex;gap:10px;padding:0 24px 24px;justify-content:flex-end;flex-wrap:wrap}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto}
+.toast.bad{background:var(--bad)}
+.banner{background:var(--bad);color:#fff;padding:10px 20px;text-align:center;font-weight:600}
+
+@media (max-width:860px){
+  .search{grid-template-columns:1fr 1fr;}
+  .search .swap{display:none}
+  .search .btn{grid-column:1/-1}
+  .seat-body{grid-template-columns:1fr}
+  .side{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:620px){
+  .ticket{grid-template-columns:1fr}
+  .ticket-main{grid-template-columns:1fr;padding:18px}
+  .fno{grid-column:1}
+  .stub{border-left:0;border-top:2px dashed var(--line);flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px}
+  .stub .btn{width:auto}
+  .ticket::before,.ticket::after{display:none}
+  .trip{grid-template-columns:1fr}
+  .trip-actions{justify-content:flex-start}
+  .pass{grid-template-columns:1fr}
+  .pass-stub{border-left:0;border-top:2px dashed #fff}
+  .search{grid-template-columns:1fr}
+  .cabin{padding:46px 14px 20px}
+  .cols,.row{grid-template-columns:repeat(3,34px) 26px repeat(3,34px);gap:4px}
+  .seat{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="banner" class="banner hidden"></div>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#0f2742"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>
+      Skyhop
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-search" aria-selected="true" aria-controls="view-search">Find flights</button>
+      <button class="tab" role="tab" id="tab-trips" aria-selected="false" aria-controls="view-trips">My trips</button>
+    </div>
+    <div class="who" id="who"></div>
+  </div>
+</header>
+
+<main>
+  <section id="view-search" role="tabpanel" aria-labelledby="tab-search">
+    <div class="band"><div class="band-in"><h1>Where are you flying next?</h1></div></div>
+    <form class="search" id="searchForm" autocomplete="off">
+      <div class="field"><label for="from">From</label><input id="from" name="from" list="cities" placeholder="Delhi" required></div>
+      <button type="button" class="swap" id="swap" aria-label="Swap origin and destination">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+      </button>
+      <div class="field"><label for="to">To</label><input id="to" name="to" list="cities" placeholder="Mumbai" required></div>
+      <div class="field"><label for="date">Date (optional)</label><input id="date" name="date" type="date"></div>
+      <button class="btn yellow" type="submit" style="height:44px">Search flights</button>
+      <datalist id="cities"><option value="Delhi"><option value="Mumbai"><option value="Bangalore"></datalist>
+    </form>
+    <div class="routes" id="routes"><span>Popular routes</span></div>
+    <div id="results"></div>
+  </section>
+
+  <section id="view-trips" role="tabpanel" aria-labelledby="tab-trips" class="hidden">
+    <h1 class="page-title">My trips</h1>
+    <div id="trips"></div>
+  </section>
+</main>
+
+<dialog id="seatDlg" class="seat-dlg" aria-labelledby="seatTitle"></dialog>
+<dialog id="authDlg" class="form-dlg" aria-labelledby="authTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ---------- setup ---------- */
+const API = location.protocol === 'file:' ? 'http://localhost:8080' : '';
+const SEAT_LETTERS = 'ABCDEF';
+const $ = (s, r = document) => r.querySelector(s);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return el;
+}
+const svgPlane = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'currentColor');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z');
+  s.append(p); return s;
+};
+
+/* ---------- formatting ---------- */
+const toDate = s => new Date(String(s).replace(/(\.\d{3})\d+/, '$1'));
+const fmtTime = s => toDate(s).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+const fmtDate = (s, year) => toDate(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: year ? 'numeric' : undefined });
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const ref = id => 'SK' + String(id).padStart(5, '0');
+
+/* ---------- api ---------- */
+async function api(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  } catch {
+    throw new Error("Can't reach the booking server. Make sure the Spring Boot app is running on port 8080.");
+  }
+  const text = await res.text();
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch {}
+  if (!res.ok) {
+    const m = body && body.message;
+    if (m && !/^validation failed/i.test(m)) throw new Error(m);
+    if (res.status === 400) throw new Error('Some details are missing or invalid. Check the form and try again.');
+    if (res.status === 404) throw new Error('That could not be found.');
+    throw new Error('Something went wrong on the server. Try again in a moment.');
+  }
+  return body;
+}
+
+/* ---------- session (no login in the backend, so we remember the passenger locally) ---------- */
+const session = {
+  get() { try { return JSON.parse(localStorage.getItem('skyhop.passenger')); } catch { return null; } },
+  set(p) { try { localStorage.setItem('skyhop.passenger', JSON.stringify(p)); } catch {} },
+  clear() { try { localStorage.removeItem('skyhop.passenger'); } catch {} }
+};
+let passenger = session.get();
+
+/* ---------- toast ---------- */
+function toast(msg, bad) {
+  const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
+  $('#toast').append(t);
+  setTimeout(() => t.remove(), bad ? 6000 : 3500);
+}
+
+/* ---------- header ---------- */
+function renderWho() {
+  const w = $('#who'); w.replaceChildren();
+  if (passenger) {
+    w.append(h('span', {}, 'Signed in as ', h('b', {}, passenger.name)), h('button', { class: 'link-btn', onclick: signOut }, 'Sign out'));
+  } else {
+    w.append(h('button', { class: 'btn yellow', onclick: () => openAuth() }, 'Sign in'));
+  }
+}
+function signOut() {
+  session.clear(); passenger = null; renderWho();
+  if (!$('#view-trips').classList.contains('hidden')) renderTrips();
+  toast('Signed out');
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  for (const n of ['search', 'trips']) {
+    $('#view-' + n).classList.toggle('hidden', n !== name);
+    $('#tab-' + n).setAttribute('aria-selected', String(n === name));
+  }
+  if (name === 'trips') renderTrips();
+}
+$('#tab-search').onclick = () => showTab('search');
+$('#tab-trips').onclick = () => showTab('trips');
+
+/* ---------- search ---------- */
+const ROUTES = [['Delhi', 'Mumbai'], ['Mumbai', 'Bangalore'], ['Delhi', 'Bangalore']];
+for (const [a, b] of ROUTES) {
+  $('#routes').append(h('button', { class: 'chip', type: 'button', onclick: () => {
+    $('#from').value = a; $('#to').value = b; runSearch();
+  } }, `${a} to ${b}`));
+}
+$('#swap').onclick = () => { const f = $('#from'), t = $('#to'); [f.value, t.value] = [t.value, f.value]; };
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); runSearch(); });
+
+async function runSearch() {
+  const from = $('#from').value.trim(), to = $('#to').value.trim(), date = $('#date').value;
+  const box = $('#results');
+  if (!from || !to) { toast('Enter both a departure and a destination city.', true); return; }
+  box.replaceChildren(h('div', { class: 'list', style: 'margin-top:34px' }, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })));
+  try {
+    const q = new URLSearchParams({ from, to }); if (date) q.set('date', date);
+    const flights = await api('/api/flights/search?' + q);
+    renderResults(flights, from, to, date);
+  } catch (e) {
+    box.replaceChildren(h('div', { class: 'empty', style: 'margin-top:34px' }, h('h3', {}, 'Search failed'), h('p', {}, e.message),
+      h('button', { class: 'btn', onclick: runSearch }, 'Try again')));
+  }
+}
+
+function renderResults(flights, from, to, date) {
+  const box = $('#results'); box.replaceChildren();
+  if (!flights.length) {
+    box.append(h('div', { class: 'empty', style: 'margin-top:34px' },
+      h('h3', {}, `No flights from ${from} to ${to}${date ? ' on ' + fmtDate(date + 'T00:00:00') : ''}`),
+      h('p', {}, date ? 'Try a different date, or search without one to see every departure.' : 'Check the spelling of both cities, or try one of the popular routes above.'),
+      date ? h('button', { class: 'btn', onclick: () => { $('#date').value = ''; runSearch(); } }, 'Search all dates') : null));
+    return;
+  }
+  box.append(h('div', { class: 'results-head' },
+    h('h2', {}, `${flights[0].source} to ${flights[0].destination}`),
+    h('p', {}, `${flights.length} ${flights.length === 1 ? 'flight' : 'flights'} found, earliest first`)));
+  const list = h('div', { class: 'list' });
+  for (const f of flights) {
+    const departed = toDate(f.departureTime) < new Date();
+    list.append(h('article', { class: 'ticket' },
+      h('div', { class: 'ticket-main' },
+        h('div', { class: 'when' }, h('span', { class: 'time' }, fmtTime(f.departureTime)), h('span', { class: 'date' }, fmtDate(f.departureTime))),
+        h('div', { class: 'leg' }, h('span', {}, f.source), h('span', { class: 'line' }, svgPlane()), h('span', {}, f.destination)),
+        h('div', { class: 'fno' }, h('b', {}, f.flightNumber), `${f.totalSeats} seats on board`)),
+      h('div', { class: 'stub' },
+        h('div', { class: 'price' }, inr.format(f.price)),
+        h('div', { class: 'per' }, 'per passenger'),
+        h('button', { class: 'btn', disabled: departed, onclick: () => openSeats(f) }, departed ? 'Departed' : 'Choose seat'))));
+  }
+  box.append(list);
+}
+
+/* ---------- seat selection ---------- */
+function seatIds(total) {
+  const ids = [];
+  for (let i = 0; i < total; i++) ids.push((Math.floor(i / 6) + 1) + SEAT_LETTERS[i % 6]);
+  return ids;
+}
+
+async function openSeats(flight) {
+  const dlg = $('#seatDlg');
+  dlg.replaceChildren(h('div', { style: 'padding:40px;text-align:center;color:var(--muted)' }, 'Loading seat map...'));
+  if (!dlg.open) dlg.showModal();
+  try {
+    const free = new Set(await api(`/api/flights/${flight.id}/seats`));
+    buildSeatDialog(flight, free);
+  } catch (e) {
+    dlg.replaceChildren(
+      h('div', { class: 'dlg-head' }, h('h2', { id: 'seatTitle' }, 'Seat map unavailable'), closeBtn(dlg)),
+      h('div', { class: 'form-body' }, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => openSeats(flight) }, 'Try again')));
+  }
+}
+const closeBtn = dlg => h('button', { class: 'x', 'aria-label': 'Close', onclick: () => dlg.close() }, '\u00d7');
+
+function buildSeatDialog(flight, free) {
+  const dlg = $('#seatDlg');
+  let picked = null;
+  const all = seatIds(flight.totalSeats), set = new Set(all);
+  const rows = Math.ceil(flight.totalSeats / 6);
+  const buttons = new Map();
+
+  const cabin = h('div', { class: 'cabin' });
+  cabin.append(h('div', { class: 'cols', 'aria-hidden': 'true' },
+    ...['A', 'B', 'C'].map(l => h('span', {}, l)), h('span'), ...['D', 'E', 'F'].map(l => h('span', {}, l))));
+  for (let r = 1; r <= rows; r++) {
+    const row = h('div', { class: 'row' });
+    const cell = l => {
+      const id = r + l;
+      if (!set.has(id)) return h('span', { class: 'seat gap' });
+      const taken = !free.has(id);
+      const b = h('button', { class: 'seat', type: 'button', 'aria-pressed': 'false', disabled: taken,
+        'aria-label': `Seat ${id}, ${taken ? 'taken' : 'available'}`, onclick: () => pick(id) }, id);
+      buttons.set(id, b); return b;
+    };
+    ['A', 'B', 'C'].forEach(l => row.append(cell(l)));
+    row.append(h('span', { class: 'rowno', 'aria-hidden': 'true' }, r));
+    ['D', 'E', 'F'].forEach(l => row.append(cell(l)));
+    cabin.append(row);
+  }
+
+  const pickBox = h('div', { class: 'pick' });
+  const confirm = h('button', { class: 'btn yellow', disabled: true, onclick: book }, 'Choose a seat');
+  const seatNo = h('div', { class: 'seatno' }, 'No seat yet');
+  const total = h('div', { class: 'tot hidden' }, h('span', {}, 'Total'), h('span', {}, inr.format(flight.price)));
+  pickBox.append(h('p', { class: 'hint' }, 'Your seat'), seatNo, total, confirm);
+
+  function pick(id) {
+    if (picked) buttons.get(picked).setAttribute('aria-pressed', 'false');
+    picked = picked === id ? null : id;
+    if (picked) buttons.get(picked).setAttribute('aria-pressed', 'true');
+    seatNo.textContent = picked || 'No seat yet';
+    total.classList.toggle('hidden', !picked);
+    confirm.disabled = !picked;
+    confirm.textContent = picked ? `Book seat ${picked}` : 'Choose a seat';
+  }
+
+  async function book() {
+    if (!picked) return;
+    if (!passenger) { openAuth(() => book()); return; }
+    confirm.disabled = true; confirm.textContent = 'Booking...';
+    try {
+      const booking = await api('/api/bookings', { method: 'POST', body: JSON.stringify({ passengerId: passenger.id, flightId: flight.id, seatNumber: picked }) });
+      showPass(booking);
+    } catch (e) {
+      toast(e.message, true);
+      if (/already booked|does not exist/i.test(e.message)) openSeats(flight);   // refresh the map
+      else { confirm.disabled = false; confirm.textContent = `Book seat ${picked}`; }
+    }
+  }
+
+  const freeCount = free.size;
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' },
+      h('div', {}, h('h2', { id: 'seatTitle' }, 'Choose your seat'), h('p', {}, `${flight.flightNumber} ${flight.source} to ${flight.destination}`)),
+      closeBtn(dlg)),
+    h('div', { class: 'seat-body' },
+      h('div', { class: 'cabin-wrap' }, cabin),
+      h('div', { class: 'side' },
+        h('div', {}, h('div', { class: 'sum-route' }, `${flight.source} to ${flight.destination}`),
+          h('div', { class: 'sum-meta' }, `${fmtDate(flight.departureTime, true)} at ${fmtTime(flight.departureTime)}`),
+          h('div', { class: 'sum-meta' }, `${inr.format(flight.price)} per passenger, ${freeCount} of ${flight.totalSeats} seats free`)),
+        h('div', { class: 'legend' },
+          h('span', {}, h('i'), 'Available'), h('span', {}, h('i', { class: 'sel' }), 'Your seat'), h('span', {}, h('i', { class: 'tk' }), 'Taken')),
+        pickBox)));
+}
+
+function showPass(b) {
+  const dlg = $('#seatDlg');
+  dlg.replaceChildren(
+    h('div', { class: 'dlg-head' }, h('h2', { id: 'seatTitle' }, 'Booking confirmed'), closeBtn(dlg)),
+    h('div', { class: 'pass' },
+      h('div', { class: 'pass-main' },
+        h('div', { class: 'pass-top' }, 'Seat reserved for ' + b.passenger.name),
+        h('div', { class: 'pass-route' }, `${b.flight.source} to ${b.flight.destination}`),
+        h('dl', { class: 'pass-grid' },
+          ...[['Flight', b.flight.flightNumber], ['Date', fmtDate(b.flight.departureTime, true)],
+              ['Departs', fmtTime(b.flight.departureTime)], ['Fare', inr.format(b.flight.price)],
+              ['Booking reference', ref(b.id)]].flatMap(([k, v]) => [h('div', {}, h('dt', {}, k), h('dd', {}, v))]))),
+      h('div', { class: 'pass-stub' }, h('small', {}, 'Seat'), h('div', { class: 'big' }, b.seatNumber), h('small', {}, b.status === 'BOOKED' ? 'Confirmed' : b.status))),
+    h('div', { class: 'pass-actions' },
+      h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'Back to search'),
+      h('button', { class: 'btn', onclick: () => { dlg.close(); showTab('trips'); } }, 'View my trips')));
+}
+
+/* ---------- sign in / register ---------- */
+function openAuth(onDone) {
+  const dlg = $('#authDlg');
+  let mode = 'new';
+  const errBox = h('div', { class: 'err hidden', role: 'alert' });
+  const form = h('form', { class: 'form-body', novalidate: true });
+  const seg = h('div', { class: 'seg', role: 'tablist' });
+
+  const setErr = m => { errBox.textContent = m || ''; errBox.classList.toggle('hidden', !m); };
+  const field = (id, label, attrs) => h('div', { class: 'field' }, h('label', { for: id }, label), h('input', { id, name: id, required: true, ...attrs }));
+
+  function draw() {
+    seg.replaceChildren(
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === 'new'), onclick: () => { mode = 'new'; setErr(); draw(); } }, 'New passenger'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(mode === 'id'), onclick: () => { mode = 'id'; setErr(); draw(); } }, 'I have a passenger ID'));
+    form.replaceChildren(seg, errBox,
+      ...(mode === 'new'
+        ? [field('name', 'Full name', { autocomplete: 'name' }), field('email', 'Email', { type: 'email', autocomplete: 'email' }),
+           field('phone', 'Phone', { type: 'tel', autocomplete: 'tel' }),
+           h('p', { class: 'hint' }, 'You will get a passenger ID. Keep it to see your trips on another device.')]
+        : [field('pid', 'Passenger ID', { inputmode: 'numeric', pattern: '[0-9]*' })]),
+      h('button', { class: 'btn yellow', type: 'submit', id: 'authGo' }, mode === 'new' ? 'Create passenger' : 'Sign in'));
+    form.querySelector('input').focus();
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); setErr();
+    const go = $('#authGo'); const val = n => form.elements[n].value.trim();
+    try {
+      let p;
+      if (mode === 'new') {
+        if (!val('name') || !val('phone')) return setErr('Enter your name and phone number.');
+        if (!/^\S+@\S+\.\S+$/.test(val('email'))) return setErr('Enter a valid email address.');
+        go.disabled = true; go.textContent = 'Creating...';
+        p = await api('/api/passengers', { method: 'POST', body: JSON.stringify({ name: val('name'), email: val('email'), phone: val('phone') }) });
+      } else {
+        if (!/^\d+$/.test(val('pid'))) return setErr('Passenger ID is a number, like 3.');
+        go.disabled = true; go.textContent = 'Signing in...';
+        const id = Number(val('pid'));
+        const hist = await api(`/api/passengers/${id}/bookings`);
+        p = hist.length ? hist[0].passenger : { id, name: 'Passenger ' + id };
+      }
+      passenger = { id: p.id, name: p.name }; session.set(passenger); renderWho();
+      dlg.close();
+      toast(mode === 'new' ? `Welcome, ${p.name}. Your passenger ID is ${p.id}.` : `Welcome back, ${p.name}.`);
+      if (!$('#view-trips').classList.contains('hidden')) renderTrips();
+      if (onDone) onDone();
+    } catch (err) {
+      setErr(err.message);
+      go.disabled = false; go.textContent = mode === 'new' ? 'Create passenger' : 'Sign in';
+    }
+  });
+
+  dlg.replaceChildren(h('div', { class: 'dlg-head' }, h('div', {}, h('h2', { id: 'authTitle' }, 'Passenger details'), h('p', {}, 'Needed to book and manage trips')), closeBtn(dlg)), form);
+  draw();
+  dlg.showModal();
+}
+
+/* ---------- my trips ---------- */
+async function renderTrips() {
+  const box = $('#trips'); box.replaceChildren();
+  if (!passenger) {
+    box.append(h('div', { class: 'empty' }, h('h3', {}, 'Sign in to see your trips'),
+      h('p', {}, 'Use your passenger ID, or create a passenger profile.'),
+      h('button', { class: 'btn yellow', onclick: () => openAuth() }, 'Sign in')));
+    return;
+  }
+  box.append(h('div', { class: 'skeleton' }));
+  try {
+    const bookings = await api(`/api/passengers/${passenger.id}/bookings`);
+    box.replaceChildren(h('p', { class: 'note' }, `Your passenger ID is ${passenger.id}. Use it to sign in from another browser.`));
+    if (!bookings.length) {
+      box.append(h('div', { class: 'empty' }, h('h3', {}, 'No trips yet'), h('p', {}, 'Your bookings will appear here once you reserve a seat.'),
+        h('button', { class: 'btn yellow', onclick: () => showTab('search') }, 'Find flights')));
+      return;
+    }
+    const list = h('div', { class: 'list' });
+    bookings.forEach(b => list.append(tripCard(b)));
+    box.append(list);
+  } catch (e) {
+    box.replaceChildren(h('div', { class: 'empty' }, h('h3', {}, "Couldn't load your trips"), h('p', {}, e.message),
+      h('button', { class: 'btn', onclick: renderTrips }, 'Try again')));
+  }
+}
+
+function tripCard(b) {
+  const cancelled = b.status === 'CANCELLED';
+  const departed = toDate(b.flight.departureTime) < new Date();
+  const actions = h('div', { class: 'trip-actions' });
+  const card = h('article', { class: 'trip' + (cancelled ? ' cancelled' : '') },
+    h('div', {},
+      h('div', { class: 'trip-route' }, `${b.flight.source} to ${b.flight.destination}`,
+        h('span', { class: 'badge ' + (cancelled ? 'cancelled' : departed ? 'departed' : 'booked') }, cancelled ? 'Cancelled' : departed ? 'Departed' : 'Booked')),
+      h('div', { class: 'meta' },
+        h('span', {}, h('b', {}, b.flight.flightNumber)),
+        h('span', {}, `${fmtDate(b.flight.departureTime, true)} at ${fmtTime(b.flight.departureTime)}`),
+        h('span', {}, 'Seat ', h('b', {}, b.seatNumber)),
+        h('span', {}, inr.format(b.flight.price))),
+      h('div', { class: 'meta' }, h('span', {}, `Reference ${ref(b.id)}, booked ${fmtDate(b.bookedAt, true)}`))),
+    actions);
+
+  if (!cancelled && !departed) {
+    const ask = () => {
+      actions.replaceChildren(
+        h('span', { class: 'confirm-line' }, 'Cancel this booking?'),
+        h('button', { class: 'btn ghost', onclick: reset }, 'Keep booking'),
+        h('button', { class: 'btn danger', onclick: doCancel }, 'Yes, cancel it'));
+    };
+    const reset = () => actions.replaceChildren(h('button', { class: 'btn ghost', onclick: ask }, 'Cancel booking'));
+    const doCancel = async ev => {
+      ev.target.disabled = true; ev.target.textContent = 'Cancelling...';
+      try { await api(`/api/bookings/${b.id}/cancel`, { method: 'POST' }); toast(`Booking ${ref(b.id)} cancelled`); renderTrips(); }
+      catch (e) { toast(e.message, true); reset(); }
+    };
+    reset();
+  }
+  return card;
+}
+
+/* ---------- init ---------- */
+renderWho();
+if (location.protocol === 'file:') {
+  const bn = $('#banner');
+  bn.textContent = 'This page was opened from a file. Put it in src/main/resources/static and open http://localhost:8080 instead, or requests to the API will be blocked.';
+  bn.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
